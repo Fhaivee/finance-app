@@ -1,0 +1,76 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String?
+  email         String?   @unique
+  image         String?
+  // Gamification
+  exp           Int       @default(0)
+  level         Int       @default(1)
+  streakDays    Int       @default(0)
+  lastLogin     DateTime?
+
+  // Relations
+  assets        Asset[]
+  transactions  Transaction[]
+  goals         Goal[]
+  achievements  UserAchievement[]
+}
+
+model Asset {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String   // e.g., "Chase Checking", "Bitcoin"
+  category    String   // Cash, Stock, Crypto, Gold, Mutual Fund
+  balance     Float    @default(0.0)
+  currency    String   @default("USD")
+  
+  user        User     @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  userId      String
+  assetId     String?
+  amount      Float
+  type        String   // INCOME, EXPENSE
+  category    String   // Food, Transport, Salary, etc.
+  description String?
+  date        DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id])
+  asset       Asset?   @relation(fields: [assetId], references: [id])
+}
+
+model Goal {
+  id            String   @id @default(uuid())
+  userId        String
+  title         String   // e.g., "Emergency Fund"
+  targetAmount  Float
+  currentAmount Float    @default(0.0)
+  deadline      DateTime?
+  isCompleted   Boolean  @default(false)
+
+  user          User     @relation(fields: [userId], references: [id])
+}
+
+model UserAchievement {
+  id            String   @id @default(uuid())
+  userId        String
+  title         String   // e.g., "First Month Tracked!"
+  unlockedAt    DateTime @default(now())
+
+  user          User     @relation(fields: [userId], references: [id])
+}
